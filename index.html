@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Calculadora Edge | Visor Vibrante</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            min-height: 100vh;
+            background: radial-gradient(circle at 30% 10%, #0b1020, #03060c);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', 'Poppins', 'Inter', -apple-system, BlinkMacSystemFont, 'Roboto', sans-serif;
+            padding: 16px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* ANIMAÇÃO DE FUNDO PROFISSIONAL (PARTÍCULAS DINÂMICAS) */
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            display: block;
+            pointer-events: none;
+        }
+
+        /* Container principal - BORDAS BEM NÍTIDAS E ELETRIZANTES */
+        .calculator-wrapper {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            max-width: 380px;
+            background: rgba(12, 16, 28, 0.75);
+            backdrop-filter: blur(16px);
+            border-radius: 48px;
+            padding: 24px 20px 32px 20px;
+            
+            /* Bordas nítidas e chamativas com glow sutil */
+            border: 2px solid rgba(80, 160, 255, 0.9);
+            box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.3), 
+                        0 20px 35px rgba(0, 0, 0, 0.5),
+                        0 0 15px rgba(0, 160, 255, 0.3);
+            transition: all 0.2s ease;
+        }
+
+        /* CABEÇALHO REMOVIDO COMPLETAMENTE - SEM RELÓGIO, SEM DATA */
+
+        /* DISPLAY DA CALCULADORA - COR ATRATENTE COM GRADIENTE VIBRANTE */
+        .display {
+            background: linear-gradient(145deg, #0a0e1c, #01020a);
+            border-radius: 38px;
+            padding: 20px 24px;
+            margin-bottom: 28px;
+            border: 1px solid rgba(0, 230, 255, 0.5);
+            box-shadow: inset 0 6px 12px rgba(0, 0, 0, 0.6), 0 4px 12px rgba(0, 255, 255, 0.2);
+        }
+
+        #expression {
+            font-size: 1.25rem;
+            color: #7bc5ff;
+            text-align: right;
+            font-weight: 500;
+            min-height: 32px;
+            word-wrap: break-word;
+            word-break: break-word;
+            font-family: 'SF Mono', 'Fira Code', monospace;
+            letter-spacing: 0.5px;
+            text-shadow: 0 0 3px rgba(0,200,255,0.5);
+        }
+
+        #result {
+            font-size: 3.4rem;
+            font-weight: 800;
+            text-align: right;
+            /* VISOR ATRATENTE: gradiente neon quente + frio */
+            background: linear-gradient(135deg, #F0F9FF, #A0E7FF, #7F5BFF, #FFB86C);
+            background-size: 300% 300%;
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            word-break: break-word;
+            font-family: 'Segoe UI', 'Inter', monospace;
+            line-height: 1.2;
+            margin-top: 8px;
+            text-shadow: 0 0 8px rgba(0, 255, 255, 0.4);
+            animation: textShimmer 4s ease infinite;
+        }
+
+        @keyframes textShimmer {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* GRADE DE BOTÕES - LAYOUT OTIMIZADO E BORDAS NÍTIDAS */
+        .buttons-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        .btn {
+            background: rgba(22, 28, 45, 0.85);
+            backdrop-filter: blur(4px);
+            border: 1.5px solid rgba(70, 150, 255, 0.7);
+            padding: 16px 0;
+            border-radius: 44px;
+            font-size: 1.7rem;
+            font-weight: 600;
+            color: #EFF5FF;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.08s linear;
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.3);
+            font-family: inherit;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
+            background: rgba(45, 60, 95, 0.95);
+            border-color: rgba(0, 200, 255, 0.9);
+        }
+
+        /* Botões especiais com cores fortes e bordas nítidas */
+        .btn-clear {
+            background: rgba(210, 55, 70, 0.9);
+            border-color: rgba(255, 100, 100, 0.9);
+            color: white;
+            text-shadow: 0 1px 1px black;
+            font-weight: 700;
+        }
+
+        .btn-equal {
+            background: linear-gradient(135deg, #1f6eeb, #0c45b0);
+            border: 1.5px solid #5db0ff;
+            box-shadow: 0 6px 0 #052c55;
+            color: white;
+            font-weight: 800;
+        }
+
+        .btn-operator {
+            background: rgba(255, 160, 40, 0.9);
+            border-color: rgba(255, 200, 100, 0.9);
+            color: #121826;
+            font-weight: 800;
+        }
+
+        .btn-special-function {
+            background: rgba(90, 110, 160, 0.9);
+            border-color: rgba(140, 180, 255, 0.8);
+            font-size: 1.4rem;
+            font-weight: 600;
+        }
+
+        /* Responsividade ajustada */
+        @media (max-width: 450px) {
+            .calculator-wrapper {
+                max-width: 94%;
+                padding: 20px 16px 28px;
+            }
+            .btn {
+                padding: 14px 0;
+                font-size: 1.5rem;
+            }
+            #result {
+                font-size: 2.8rem;
+            }
+            .buttons-grid {
+                gap: 10px;
+            }
+        }
+
+        @media (max-width: 380px) {
+            .btn {
+                padding: 12px 0;
+                font-size: 1.35rem;
+            }
+            .btn-special-function {
+                font-size: 1.2rem;
+            }
+            .display {
+                padding: 16px 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="bg-canvas"></canvas>
+
+    <div class="calculator-wrapper">
+        <!-- CABEÇALHO TOTALMENTE REMOVIDO (sem relógio, sem data) -->
+
+        <!-- Display principal com visor atraente -->
+        <div class="display">
+            <div id="expression">0</div>
+            <div id="result">0</div>
+        </div>
+
+        <!-- Teclado completo e funcional -->
+        <div class="buttons-grid">
+            <!-- Linha 1 -->
+            <div class="btn btn-clear" data-action="clear">AC</div>
+            <div class="btn btn-special-function" data-action="backspace">⌫</div>
+            <div class="btn btn-operator" data-op="/">÷</div>
+            <div class="btn btn-operator" data-op="*">×</div>
+
+            <!-- Linha 2 -->
+            <div class="btn" data-num="7">7</div>
+            <div class="btn" data-num="8">8</div>
+            <div class="btn" data-num="9">9</div>
+            <div class="btn btn-operator" data-op="-">−</div>
+
+            <!-- Linha 3 -->
+            <div class="btn" data-num="4">4</div>
+            <div class="btn" data-num="5">5</div>
+            <div class="btn" data-num="6">6</div>
+            <div class="btn btn-operator" data-op="+">+</div>
+
+            <!-- Linha 4 -->
+            <div class="btn" data-num="1">1</div>
+            <div class="btn" data-num="2">2</div>
+            <div class="btn" data-num="3">3</div>
+            <div class="btn btn-equal" data-action="equals">=</div>
+
+            <!-- Linha 5 -->
+            <div class="btn" data-num="0">0</div>
+            <div class="btn" data-num=".">.</div>
+            <div class="btn btn-special-function" data-action="percent">%</div>
+            <div class="btn btn-special-function" data-action="sign">±</div>
+        </div>
+    </div>
+
+    <script>
+        (function(){
+            // ----------------------------- LÓGICA DA CALCULADORA PROFISSIONAL (MESMA PROGRAMÇÃO, SEM RELÓGIO) -----------------------------
+            let currentExpression = "";
+            let lastResult = null;
+            let justEvaluated = false;
+            
+            const expressionDiv = document.getElementById('expression');
+            const resultDiv = document.getElementById('result');
+            
+            function formatNumber(num) {
+                if(num === null || num === undefined) return "0";
+                if(isNaN(num)) return "Erro";
+                if(!isFinite(num)) return "Erro";
+                if(Math.abs(num) > 1e12 || (Math.abs(num) < 1e-8 && num !== 0)) {
+                    return num.toExponential(8);
+                }
+                let rounded = Math.round(num * 100000000) / 100000000;
+                let str = rounded.toString();
+                if(str.includes('.')) {
+                    str = str.replace(/\.?0+$/, '');
+                }
+                if(str === "" || str === "-") str = "0";
+                return str;
+            }
+            
+            function updateDisplay() {
+                if(currentExpression === "") {
+                    expressionDiv.innerText = "0";
+                    if(lastResult !== null && !justEvaluated) {
+                        resultDiv.innerText = formatNumber(lastResult);
+                    } else if (lastResult !== null && currentExpression === "") {
+                        resultDiv.innerText = formatNumber(lastResult);
+                    } else {
+                        resultDiv.innerText = "0";
+                    }
+                } else {
+                    expressionDiv.innerText = currentExpression;
+                    try {
+                        let previewExpr = currentExpression.replace(/×/g, '*').replace(/÷/g, '/').replace(/,/g, '.');
+                        if(previewExpr.trim() === "") throw new Error("vazio");
+                        let evalResult = Function('"use strict";return (' + previewExpr + ')')();
+                        if(isFinite(evalResult) && !isNaN(evalResult)) {
+                            resultDiv.innerText = formatNumber(evalResult);
+                        } else {
+                            resultDiv.innerText = "Erro";
+                        }
+                    } catch(e) {
+                        if(lastResult !== null && !justEvaluated) {
+                            resultDiv.innerText = formatNumber(lastResult);
+                        } else {
+                            resultDiv.innerText = "—";
+                        }
+                    }
+                }
+                if(currentExpression === "" && lastResult !== null && !justEvaluated) {
+                    resultDiv.innerText = formatNumber(lastResult);
+                }
+            }
+            
+            function evaluateExpression() {
+                if(currentExpression === "") {
+                    if(lastResult !== null) {
+                        resultDiv.innerText = formatNumber(lastResult);
+                    }
+                    return;
+                }
+                let exprToEval = currentExpression.replace(/×/g, '*').replace(/÷/g, '/').replace(/,/g, '.');
+                try {
+                    let result = Function('"use strict";return (' + exprToEval + ')')();
+                    if(isNaN(result) || !isFinite(result)) {
+                        throw new Error("Operação inválida");
+                    }
+                    lastResult = result;
+                    justEvaluated = true;
+                    currentExpression = "";
+                    updateDisplay();
+                } catch (err) {
+                    resultDiv.innerText = "Erro";
+                    expressionDiv.innerText = currentExpression;
+                    justEvaluated = true;
+                }
+            }
+            
+            function appendNumber(value) {
+                if(justEvaluated) {
+                    currentExpression = "";
+                    lastResult = null;
+                    justEvaluated = false;
+                }
+                if(value === '.') {
+                    let lastNumberMatch = currentExpression.match(/(\d+(?:\.\d+)?)$/);
+                    if(lastNumberMatch && lastNumberMatch[0].includes('.')) {
+                        return;
+                    }
+                    if(currentExpression === "" || /[+\-*/÷×]$/.test(currentExpression)) {
+                        currentExpression += "0.";
+                        updateDisplay();
+                        return;
+                    }
+                }
+                if(currentExpression === "0" && value !== '.') {
+                    currentExpression = value;
+                } else {
+                    currentExpression += value;
+                }
+                updateDisplay();
+            }
+            
+            function appendOperator(op) {
+                if(justEvaluated) {
+                    if(lastResult !== null) {
+                        currentExpression = formatNumber(lastResult);
+                        justEvaluated = false;
+                    } else {
+                        currentExpression = "";
+                        justEvaluated = false;
+                    }
+                }
+                if(currentExpression === "") return;
+                const lastChar = currentExpression[currentExpression.length - 1];
+                const operators = ['+', '-', '*', '/', '×', '÷'];
+                if(operators.includes(lastChar)) {
+                    currentExpression = currentExpression.slice(0, -1) + op;
+                } else {
+                    currentExpression += op;
+                }
+                updateDisplay();
+            }
+            
+            function clearAll() {
+                currentExpression = "";
+                lastResult = null;
+                justEvaluated = false;
+                updateDisplay();
+            }
+            
+            function backspace() {
+                if(justEvaluated) {
+                    clearAll();
+                    return;
+                }
+                if(currentExpression.length > 0) {
+                    currentExpression = currentExpression.slice(0, -1);
+                    updateDisplay();
+                } else {
+                    if(lastResult !== null) {
+                        lastResult = null;
+                        updateDisplay();
+                    }
+                }
+            }
+            
+            function percentage() {
+                if(justEvaluated && lastResult !== null) {
+                    let percentValue = lastResult / 100;
+                    lastResult = percentValue;
+                    currentExpression = "";
+                    justEvaluated = false;
+                    updateDisplay();
+                    return;
+                }
+                if(currentExpression === "") return;
+                let match = currentExpression.match(/(\d+(?:\.\d+)?)$/);
+                if(match) {
+                    let lastNum = parseFloat(match[1]);
+                    if(!isNaN(lastNum)) {
+                        let percentValue = lastNum / 100;
+                        let newExpr = currentExpression.slice(0, -match[1].length) + percentValue.toString();
+                        currentExpression = newExpr;
+                        updateDisplay();
+                    }
+                } else {
+                    let tempExpr = currentExpression + "/100";
+                    try {
+                        let res = Function('"use strict";return (' + tempExpr.replace(/×/g, '*').replace(/÷/g, '/') + ')')();
+                        if(isFinite(res)) {
+                            currentExpression = res.toString();
+                            updateDisplay();
+                        }
+                    } catch(e) {}
+                }
+            }
+            
+            function toggleSign() {
+                if(justEvaluated && lastResult !== null) {
+                    let newVal = -lastResult;
+                    lastResult = newVal;
+                    currentExpression = "";
+                    justEvaluated = false;
+                    updateDisplay();
+                    return;
+                }
+                if(currentExpression === "") return;
+                let match = currentExpression.match(/([+\-*/÷×]?)(\-?\d+(?:\.\d+)?)$/);
+                if(match) {
+                    let numberStr = match[2];
+                    let numberVal = parseFloat(numberStr);
+                    if(!isNaN(numberVal)) {
+                        let inverted = -numberVal;
+                        let newNumberStr = inverted.toString();
+                        let newExpr = currentExpression.slice(0, -numberStr.length) + newNumberStr;
+                        currentExpression = newExpr;
+                        updateDisplay();
+                    }
+                } else {
+                    if(/^[\d\.]+$/.test(currentExpression)) {
+                        let val = parseFloat(currentExpression);
+                        if(!isNaN(val)) {
+                            currentExpression = (-val).toString();
+                            updateDisplay();
+                        }
+                    }
+                }
+            }
+            
+            const wrapper = document.querySelector('.calculator-wrapper');
+            
+            function handleButtonClick(e) {
+                let target = e.target.closest('.btn');
+                if(!target) return;
+                e.preventDefault();
+                
+                if(target.hasAttribute('data-num')) {
+                    let num = target.getAttribute('data-num');
+                    appendNumber(num);
+                }
+                else if(target.hasAttribute('data-op')) {
+                    let op = target.getAttribute('data-op');
+                    if(op === '/') appendOperator('÷');
+                    else if(op === '*') appendOperator('×');
+                    else appendOperator(op);
+                }
+                else if(target.hasAttribute('data-action')) {
+                    let action = target.getAttribute('data-action');
+                    if(action === 'clear') clearAll();
+                    else if(action === 'backspace') backspace();
+                    else if(action === 'equals') evaluateExpression();
+                    else if(action === 'percent') percentage();
+                    else if(action === 'sign') toggleSign();
+                }
+                if(navigator.vibrate) navigator.vibrate(10);
+            }
+            
+            wrapper.addEventListener('click', handleButtonClick);
+            
+            window.addEventListener('keydown', (e) => {
+                const key = e.key;
+                if(/[0-9]/.test(key)) {
+                    appendNumber(key);
+                    e.preventDefault();
+                } else if(key === '.') {
+                    appendNumber('.');
+                    e.preventDefault();
+                } else if(key === '+' || key === '-' || key === '*' || key === '/') {
+                    let mappedOp = key;
+                    if(key === '*') mappedOp = '×';
+                    if(key === '/') mappedOp = '÷';
+                    appendOperator(mappedOp);
+                    e.preventDefault();
+                } else if(key === 'Enter' || key === '=') {
+                    evaluateExpression();
+                    e.preventDefault();
+                } else if(key === 'Escape' || key === 'Delete') {
+                    clearAll();
+                    e.preventDefault();
+                } else if(key === 'Backspace') {
+                    backspace();
+                    e.preventDefault();
+                } else if(key === '%') {
+                    percentage();
+                    e.preventDefault();
+                }
+            });
+            
+            updateDisplay();
+            
+            // ----------------------------- ANIMAÇÃO DE FUNDO (PARTÍCULAS E CONEXÕES OTIMIZADAS) -----------------------------
+            const canvas = document.getElementById('bg-canvas');
+            let ctx = canvas.getContext('2d');
+            let particles = [];
+            let particleCount = 80; // suave e elegante
+            let animationId = null;
+            
+            function resizeCanvas() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+                initParticles();
+            }
+            
+            function initParticles() {
+                particles = [];
+                for(let i = 0; i < particleCount; i++) {
+                    particles.push({
+                        x: Math.random() * canvas.width,
+                        y: Math.random() * canvas.height,
+                        radius: Math.random() * 3.2 + 1.2,
+                        alpha: Math.random() * 0.6 + 0.2,
+                        speedX: (Math.random() - 0.5) * 0.3,
+                        speedY: (Math.random() - 0.5) * 0.2 + 0.08,
+                        colorHue: 190 + Math.random() * 100,
+                    });
+                }
+            }
+            
+            function drawParticles() {
+                if(!ctx) return;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                for(let p of particles) {
+                    p.x += p.speedX;
+                    p.y += p.speedY;
+                    if(p.x < -25) p.x = canvas.width + 15;
+                    if(p.x > canvas.width + 25) p.x = -15;
+                    if(p.y < -25) p.y = canvas.height + 15;
+                    if(p.y > canvas.height + 25) p.y = -15;
+                    
+                    const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.radius * 2);
+                    grad.addColorStop(0, `hsla(${p.colorHue}, 85%, 65%, ${p.alpha * 0.9})`);
+                    grad.addColorStop(1, `hsla(${p.colorHue - 25}, 75%, 50%, ${p.alpha * 0.35})`);
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                    ctx.fillStyle = grad;
+                    ctx.fill();
+                    
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.radius * 0.5, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(255, 245, 210, ${p.alpha * 0.55})`;
+                    ctx.fill();
+                }
+                
+                // Conexões suaves entre partículas
+                for(let i = 0; i < particles.length; i++) {
+                    for(let j = i + 1; j < particles.length; j++) {
+                        const dx = particles[i].x - particles[j].x;
+                        const dy = particles[i].y - particles[j].y;
+                        const dist = Math.hypot(dx, dy);
+                        if(dist < 110) {
+                            ctx.beginPath();
+                            ctx.moveTo(particles[i].x, particles[i].y);
+                            ctx.lineTo(particles[j].x, particles[j].y);
+                            const opacity = 0.12 * (1 - dist / 110);
+                            ctx.strokeStyle = `rgba(120, 190, 255, ${opacity})`;
+                            ctx.lineWidth = 0.8;
+                            ctx.stroke();
+                        }
+                    }
+                }
+                animationId = requestAnimationFrame(drawParticles);
+            }
+            
+            window.addEventListener('resize', () => {
+                resizeCanvas();
+            });
+            resizeCanvas();
+            drawParticles();
+        })();
+    </script>
+</body>
+</html>
